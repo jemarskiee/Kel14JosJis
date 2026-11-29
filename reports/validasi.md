@@ -1,7 +1,7 @@
 # Validasi Silver dan Gold (otomatis)
 
 Baris Silver: 1,621  
-Aturan: 32, lolos: 30, gagal: 2
+Aturan: 32, lolos: 32, gagal: 0
 
 | Aturan | Hasil | Keterangan |
 |---|---|---|
@@ -27,13 +27,13 @@ Aturan: 32, lolos: 30, gagal: 2
 | G6 nilai terisi dalam rentang wajar per satuan | LOLOS | 1,575 sel diperiksa |
 | G7 wilayah panel = 38 provinsi (tanpa 9999) | LOLOS | 38 wilayah unik |
 | N1 kunci tabel nasional unik (seri_kode+wilayah+periode) | LOLOS | 204 baris unik |
-| N2 satuan terisi dan satu per seri_kode | GAGAL | 78 baris satuan kosong pada seri ['NV.IND.MANF.ZS', 'SL.GDP.PCAP.EM.KD']; satuan ganda pada [] |
+| N2 satuan terisi dan satu per seri_kode | LOLOS | 9 seri, satu satuan terisi masing-masing |
 | N3 nilai tabel nasional dalam rentang wajar per seri_kode | LOLOS | 204 baris diperiksa |
-| N4 baris ILO setelah 2026 ditandai proyeksi, dan hanya ILO | GAGAL | kolom proyeksi tidak ada di tabel nasional; 2 baris ILO setelah 2026 belum ditandai |
+| N4 baris ILO setelah 2026 ditandai proyeksi, dan hanya ILO | LOLOS | 2 baris proyeksi ditandai benar |
 | N5 baris BPS tabel nasional sama dengan Silver (kode 9999: nilai dan berkas asal) | LOLOS | 46 baris BPS cocok dengan Silver |
-| R0 berkas rekonsiliasi ada dengan kolom wajib (periode, nilai utama, nilai pembanding, selisih, kategori) | LOLOS | 160 baris, 5 pasangan |
+| R0 berkas rekonsiliasi ada dengan kolom wajib (periode, nilai utama, nilai pembanding, selisih, kategori) | LOLOS | 158 baris, 5 pasangan |
 | R1 setiap baris berselisih punya kategori sah (lima kategori panduan 5.7) | LOLOS | 65 baris berselisih berkategori sah |
 | R2 selisih sama dengan nilai utama dikurangi nilai pembanding (toleransi 0,01) | LOLOS | 65 selisih cocok |
-| R3 baris ILO setelah 2026 tidak ikut rekonsiliasi (tanpa selisih) | LOLOS | 2 baris ILO setelah 2026, tanpa selisih |
+| R3 baris ILO setelah 2026 tidak ikut rekonsiliasi (tanpa selisih) | LOLOS | 0 baris ILO setelah 2026, tanpa selisih |
 | R4 kelima pasangan bagian 3 panduan ada dan berselisih | LOLOS | 5 pasangan lengkap |
 | R5 pembanding WDI untuk var1161 berupa laju (-50 sampai 50), bukan tingkat | LOLOS | 15 baris berselisih diperiksa |
