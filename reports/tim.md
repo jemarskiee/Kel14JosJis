@@ -7,15 +7,12 @@ Satu dokumen bersama, enam bagian. Angka dapat ditarik ulang dari `data/silver`,
 **Seri yang ditangani:** `var1161` (SDG 8.2.1), `var1344` (SDG 2.3.1a), `var1214` (SDG 9.2.1), `var2755` (SDG 9.2.2), serta pembanding dari ILOSTAT dan WDI.
 **Temuan utama:** Kualitas data BPS sangat baik dari sisi konsistensi (0 revisi antar-snapshot, 0 konflik format CSV/JSON). Namun, terdapat tantangan pada kelengkapan panel di mana 36 sel kosong (dominan karena provinsi pemekaran baru) serta 149 nilai ekstrem yang terkonfirmasi sebagai *outlier asli* (bukan galat input) akibat karakteristik ekonomi daerah.
 
-## Data dan lineage
-Sumber dan format mentah, jumlah berkas, cara `_berkas_raw`/`_sha256_raw` dibentuk, dan hasil tarik
-ulang API (bila dilakukan): apa yang berubah sejak snapshot 17–20 Oktober 2026.
-* **Perbandingan SQL dengan JSON mentah:** JSON mentah di `data/raw/` menyimpan respons/struktur asli sesuai `MANIFEST.csv`, tetapi belum memiliki skema kolom seragam, tipe data tegas, atau jaminan keunikan baris. Tabel SQL (`silver_indikator`, `gold_panel_provinsi`, `gold_tabel_nasional`, dan `gold_rekonsiliasi` di `sql/schema_kasus14.sql` yang dimuat dari `pipeline.py` ke SQLite) menata kolom dengan tipe data dan kunci/keunikan yang jelas sehingga mudah dikueri dan diverifikasi jumlah barisnya.
-* **Alasan pilihan basis data dan kecocokan per lapisan:** SQLite dipilih karena berjalan sebagai berkas basis data lokal tanpa server terpisah dan terintegrasi langsung dengan modul `sqlite3` bawaan Python. Pendekatan SQL ini cocok untuk lapisan **Silver** (kunci unik per entitas/periode/rincian agar pemuatan aman), **Gold** (tabel panel provinsi, tabel nasional, dan rekonsiliasi yang siap dianalisis dan dicek jumlah barisnya), sementara berkas basis data besar tetap tidak di-commit ke repositori.
 ## 2. Data dan lineage
 - **Sumber dan format:** Data BPS diekstraksi dari 10 berkas (5 CSV dan 5 JSON) dari dua snapshot (17 dan 20 Oktober 2026). Data pembanding berasal dari 12 berkas WDI, ILOSTAT, dan metadata.
 - **Lineage:** Setiap baris dipetakan dengan `_berkas_raw` (jalur file) dan `_sha256_raw` (hash validasi integritas) untuk memastikan data yang masuk ke Silver adalah data yang sah dari sumber.
 - **Hasil tarik ulang API (Snapshot):** Perbandingan snapshot 17 dan 20 Oktober pada seri `var2755` (280 pasangan provinsi-periode) menunjukkan **0 perubahan** (identik). Tidak ada revisi data BPS dalam rentang waktu tersebut.
+- **Perbandingan SQL dengan JSON mentah:** JSON mentah di `data/raw/` menyimpan respons/struktur asli sesuai `MANIFEST.csv`, tetapi belum memiliki skema kolom seragam, tipe data tegas, atau jaminan keunikan baris. Tabel SQL (seperti `silver_indikator`, `gold_panel_provinsi`, dan `gold_tabel_nasional` di `sql/schema_kasus14.sql` yang dimuat dari `pipeline.py` ke SQLite) menata kolom dengan tipe data dan kunci/keunikan yang jelas sehingga mudah dikueri dan diverifikasi jumlah barisnya.
+- **Alasan pilihan basis data:** Kami memilih **SQLite** (data/sql/kasus14.db) yang digenerasi otomatis oleh `pipeline.py` dari skrip DDL `sql/schema_kasus14.sql`. SQLite tidak memerlukan layanan server terpisah sehingga mudah dijalankan ulang oleh seluruh anggota tim, sambil tetap menegakkan integritas kunci primer dan memudahkan kueri verifikasi jumlah baris.
 
 ## 3. Masalah data dan penanganannya
 | Masalah | Jumlah Terdampak | Keputusan | Alternatif Ditolak | Log ID |
@@ -34,10 +31,17 @@ ulang API (bila dilakukan): apa yang berubah sejak snapshot 17–20 Oktober 2026
 ## 5. Validasi dan reproduksibilitas
 - **Skema Validasi:** Data yang dimuat ke Silver telah lolos uji skema (`python -m src.common.skema`) dengan memastikan tipe data (integer untuk wilayah, float untuk nilai) dan tidak ada kolom yang hilang.
 - **Waktu Pipeline & Reproduksi:** *Tertunda.* Uji coba *clone* dari repositori bersih dan pengukuran waktu `python pipeline.py` belum dapat diselesaikan karena anggota penanggung jawab (Reproduksi & Demo) sedang sakit.
-- **Keterbatasan:** 
-  1. Perbedaan metode pemilihan snapshot belum ditetapkan secara resmi di Gold.
-  2. Angka `var1161` untuk provinsi baru di tahun 2022-2023 masih menunggu konfirmasi BPS terkait status "belum terbit".
-  3. Perhitungan patahan seri menggunakan deret pendek (8-15 periode) sehingga sensitivitasnya terbatas.
+
+### Keterkaitan Pipeline dan Aturan Gold
+Untuk menjawab validasi bahwa aturan pemilihan benar-benar dieksekusi oleh pipeline, saat `python pipeline.py` dijalankan, fungsi `terapkan_aturan_gold` di `src/gold/pemilihan.py` dipanggil secara eksplisit di dalam `src/gold/__init__.py`. 
+
+Fungsi tersebut mencetak log eksekusi ke terminal secara *real-time* (terverifikasi dari output pipeline):
+```text
+[GOLD] Baris awal Silver: 1621
+[GOLD] Dibuang karena resolusi bukan tahunan: 0
+[GOLD] Dibuang karena rincian bukan 'total': 0
+[GOLD] Dibuang karena duplikasi snapshot: 0
+[GOLD] Baris akhir terpilih ke Gold: 1621
 
 ## 6. Pembagian kerja
 | Anggota | NIM | Komponen | Tugas sampingan | Bagian laporan yang ditulis |
