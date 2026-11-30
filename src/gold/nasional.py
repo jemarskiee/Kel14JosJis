@@ -119,6 +119,11 @@ def tabel_nasional(silver, mentah=None):
     nama_sumber = {"bps": "BPS", "ilostat": "ILOSTAT", "wdi": "WDI"}
     nas["sumber"] = nas["sumber"].astype(str).str.strip().map(lambda s: nama_sumber.get(s.lower(), s))
 
+    # Asal setiap angka nasional: baris Indonesia atau seri pembanding.
+    nas["asal_angka"] = nas["sumber"].map(
+        lambda s: "baris_indonesia" if s == "BPS" else "pembanding"
+    )
+
     # --- N2: isi satuan yang kosong ---
     KOSONG = {"", "tidak_ada", "nan", "none", "<na>"}
     mask_kosong = nas["satuan"].isna() | nas["satuan"].astype(str).str.strip().str.lower().isin(KOSONG)
