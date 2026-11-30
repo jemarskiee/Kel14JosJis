@@ -38,9 +38,9 @@ Untuk menjawab validasi bahwa aturan pemilihan benar-benar dieksekusi oleh pipel
 Fungsi tersebut mencetak log eksekusi ke terminal secara *real-time* (terverifikasi dari output pipeline):
 ```text
 [GOLD] Baris awal Silver: 1621
-[GOLD] Dibuang karena resolusi bukan tahunan: 0
-[GOLD] Dibuang karena rincian bukan 'total': 0
-[GOLD] Dibuang karena duplikasi snapshot: 0
+[GOLD] Dampak Aturan Periode: 0 baris dibuang (hanya pertahankan resolusi tahunan).
+[GOLD] Dampak Aturan Rincian: 0 baris dibuang (hanya pertahankan rincian total).
+[GOLD] Dampak Aturan Snapshot: 0 baris dibuang (hanya pertahankan snapshot terbaru).
 [GOLD] Baris akhir terpilih ke Gold: 1621
 
 ## 6. Pembagian kerja

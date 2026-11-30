@@ -52,11 +52,11 @@ def terapkan_aturan_gold(df_silver):
 
     df_gold = df_gold.drop(columns=['rincian_str'], errors='ignore')
 
-    # --- LAPORAN BARIS TERBUANG ---
+        # --- LAPORAN BARIS TERBUANG ---
     print(f"[GOLD] Baris awal Silver: {len(df_awal)}")
-    print(f"[GOLD] Dibuang karena resolusi bukan tahunan: {baris_buang_periode}")
-    print(f"[GOLD] Dibuang karena rincian bukan 'total': {baris_buang_rincian}")
-    print(f"[GOLD] Dibuang karena duplikasi snapshot: {baris_buang_snapshot}")
+    print(f"[GOLD] Dampak Aturan Periode: {baris_buang_periode} baris dibuang (hanya pertahankan resolusi tahunan).")
+    print(f"[GOLD] Dampak Aturan Rincian: {baris_buang_rincian} baris dibuang (hanya pertahankan rincian total).")
+    print(f"[GOLD] Dampak Aturan Snapshot: {baris_buang_snapshot} baris dibuang (hanya pertahankan snapshot terbaru).")
     print(f"[GOLD] Baris akhir terpilih ke Gold: {len(df_gold)}")
     
     return df_gold
