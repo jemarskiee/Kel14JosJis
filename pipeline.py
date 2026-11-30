@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from src import ekstraksi, gold, silver, validasi
+from src.gold import panel as panel_gold
 from src.common.manifest import periksa
 from src.penyimpanan.muat_sql import muat_ke_sqlite
 from rekonsiliasi_tahap6 import jalankan_rekonsiliasi_tahap6
@@ -57,13 +58,13 @@ def main():
         sys.exit(f"data/raw tidak cocok dengan MANIFEST.csv ({len(salah)} berkas). Jalankan ulang unduh_data.py.")
     print(f"data/raw: {n} berkas cocok dengan MANIFEST.csv")
 
-    # Rekonsiliasi harus jalan SEBELUM validasi, supaya aturan R0-R5 membaca hasil yang baru.
     for nama, langkah in [
         ("ekstraksi", lambda h: ekstraksi.jalankan()),
         ("silver", lambda h: silver.jalankan(h["ekstraksi"])),
         ("gold", lambda h: gold.jalankan(h["silver"], h["ekstraksi"])),
+        ("panel", lambda h: panel_gold.jalankan(h["silver"])),
         ("rekonsiliasi", lambda h: jalankan_rekonsiliasi_tahap6()),
-        ("validasi", lambda h: validasi.jalankan(h["silver"], h.get("gold"))),
+        ("validasi", lambda h: validasi.jalankan(h, h.get("gold"))),
     ]:
         mulai = time.time()
         hasil[nama] = langkah(hasil)
