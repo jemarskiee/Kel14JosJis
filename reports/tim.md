@@ -11,9 +11,21 @@ Satu dokumen bersama, enam bagian. Angka dapat ditarik ulang dari `data/silver`,
 - **Sumber dan format:** Data BPS diekstraksi dari 10 berkas (5 CSV dan 5 JSON) dari dua snapshot (17 dan 20 Oktober 2026). Data pembanding berasal dari 12 berkas WDI, ILOSTAT, dan metadata.
 - **Lineage:** Setiap baris dipetakan dengan `_berkas_raw` (jalur file) dan `_sha256_raw` (hash validasi integritas) untuk memastikan data yang masuk ke Silver adalah data yang sah dari sumber.
 - **Hasil tarik ulang API (Snapshot):** Perbandingan snapshot 17 dan 20 Oktober pada seri `var2755` (280 pasangan provinsi-periode) menunjukkan **0 perubahan** (identik). Tidak ada revisi data BPS dalam rentang waktu tersebut.
-- **Perbandingan SQL dengan JSON mentah:** JSON mentah di `data/raw/` menyimpan respons/struktur asli sesuai `MANIFEST.csv`, tetapi belum memiliki skema kolom seragam, tipe data tegas, atau jaminan keunikan baris. Tabel SQL (seperti `silver_indikator`, `gold_panel_provinsi`, dan `gold_tabel_nasional` di `sql/schema_kasus14.sql` yang dimuat dari `pipeline.py` ke SQLite) menata kolom dengan tipe data dan kunci/keunikan yang jelas sehingga mudah dikueri dan diverifikasi jumlah barisnya.
-- **Alasan pilihan basis data:** Kami memilih **SQLite** (data/sql/kasus14.db) yang digenerasi otomatis oleh `pipeline.py` dari skrip DDL `sql/schema_kasus14.sql`. SQLite tidak memerlukan layanan server terpisah sehingga mudah dijalankan ulang oleh seluruh anggota tim, sambil tetap menegakkan integritas kunci primer dan memudahkan kueri verifikasi jumlah baris.
 
+### Skema SQL dan Perbandingan dengan JSON Mentah
+Kami membangun skema DDL SQL pada file `sql/schema_kasus14.sql` yang memuat tabel untuk Silver (`silver_indikator`), panel Gold (`gold_panel_provinsi`), tabel nasional (`gold_tabel_nasional`), dan tabel rekonsiliasi. Masing-masing tabel diberi kunci primer (Primary Key) komposit dan tipe data yang tegas (TEXT, INTEGER, REAL) untuk menjamin integritas data.
+
+**Mengapa memilih SQL dibanding JSON Mentah?**
+Menyimpan JSON mentah sebagai dokumen memang bagus untuk arsip (mempertahankan struktur asli API), namun JSON tidak memiliki skema yang seragam, tipe data yang tegas, dan rawan duplikasi. Dengan basis data SQL (DuckDB/SQLite), kami dapat melakukan kueri relasional, memvalidasi jumlah baris secara deterministik, dan mencegah data ganda pada kunci unik.
+
+**Alasan Pilihan Basis Data:**
+Kami memilih **SQLite** (data/sql/kasus14.db) yang digenerasi otomatis oleh `pipeline.py` dari skrip DDL `sql/schema_kasus14.sql`. SQLite tidak memerlukan layanan server terpisah sehingga mudah dijalankan ulang oleh seluruh anggota tim, sambil tetap menegakkan integritas kunci primer.
+
+**Bukti Kesamaan Jumlah Baris (SQL vs Parquet):**
+Dari eksekusi `pipeline.py`, pemuatan ke SQL berjalan sukses dan jumlah barisnya identik dengan file Parquet (telah diverifikasi):
+- Silver: SQL (`silver_indikator`) = 1621 baris | Parquet = 1621 baris.
+- Gold Panel: SQL (`gold_panel_provinsi`) = 1748 baris | Parquet = 1748 baris.
+- Tabel Nasional: SQL (`gold_tabel_nasional`) = 204 baris | Parquet = 204 baris.
 ## 3. Masalah data dan penanganannya
 | Masalah | Jumlah Terdampak | Keputusan | Alternatif Ditolak | Log ID |
 | :--- | :--- | :--- | :--- | :--- |
