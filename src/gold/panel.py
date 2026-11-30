@@ -110,86 +110,234 @@ def turunan(panel):
     return panel
 
 
+
 def jalankan(silver):
-    isi = terisi(silver)
+    print("[PANEL] Memulai pembentukan panel dari Silver...")
+
+    # 1. Ambil data terisi dari Silver
+    isi = terisi(silver).copy()
+
+    # Standarisasi tipe kunci
+    isi["wilayah_kode"] = pd.to_numeric(
+        isi["wilayah_kode"], errors="raise"
+    ).astype(int)
+    isi["periode"] = isi["periode"].astype(str)
+
+    kunci = ["indikator", "wilayah_kode", "periode"]
+
+    # 2. Pastikan data terisi tidak memiliki duplikasi
+    if isi.duplicated(subset=kunci).any():
+        raise ValueError(
+            "[PANEL] GAGAL: Ditemukan duplikasi pada data terisi."
+        )
+
+    # 3. Ambil grid sel kosong
     kos = kosong()
-    
-    # PERBAIKAN 1: Pastikan tipe data wilayah_kode sama sebelum concat
+
     if not kos.empty:
-        kos["wilayah_kode"] = kos["wilayah_kode"].astype(int)
-    if not isi.empty:
-        isi["wilayah_kode"] = isi["wilayah_kode"].astype(int)
+        kos = kos.copy()
+        kos["wilayah_kode"] = pd.to_numeric(
+            kos["wilayah_kode"], errors="raise"
+        ).astype(int)
+        kos["periode"] = kos["periode"].astype(str)
 
+        # Grid tidak boleh memiliki duplikasi internal
+        if kos.duplicated(subset=kunci).any():
+            raise ValueError(
+                "[PANEL] GAGAL: Grid sel kosong memiliki duplikasi."
+            )
+
+        # Hilangkan hanya sel grid yang sudah terisi di Silver
+        kunci_isi = isi[kunci].drop_duplicates()
+
+        kos = kos.merge(
+            kunci_isi.assign(_sudah_terisi=True),
+            on=kunci,
+            how="left"
+        )
+
+        jumlah_tumpang_tindih = int(
+            kos["_sudah_terisi"].notna().sum()
+        )
+
+        kos = kos[kos["_sudah_terisi"].isna()].drop(
+            columns="_sudah_terisi"
+        )
+
+        print(
+            f"[PANEL] Sel grid yang bertumpang tindih: "
+            f"{jumlah_tumpang_tindih}"
+        )
+
+    # 4. Gabungkan data terisi dan sel kosong
     p = pd.concat([isi, kos], ignore_index=True)
-    
-    # PERBAIKAN 2: Buang duplikat. keep="first" memprioritaskan data dari 'isi' (yang ada nilainya).
-    # Grid kosong yang ternyata kuncinya sudah ada di 'isi' akan otomatis dibuang.
-    p = p.drop_duplicates(subset=["indikator", "wilayah_kode", "periode"], keep="first")
 
+    # 5. Lengkapi kolom yang diperlukan
     if "sumber" not in p.columns:
         p["sumber"] = "bps"
     else:
         p["sumber"] = p["sumber"].fillna("bps")
+
     p["nama_wilayah"] = p["wilayah_kode"].map(W.NAMA)
-    p["jenis_periode"] = p["periode"].map(_jenis).fillna("tahun")
-    satuan = {k: s["satuan"] for k, s in K.SERI.items()}
+    p["jenis_periode"] = p["periode"].map(_jenis)
+
+    satuan = {
+        k: s["satuan"] for k, s in K.SERI.items()
+    }
     p["satuan"] = p["seri_kode"].map(satuan)
+
     tanda = penanda()
-    p["penanda"] = [tanda.get((i, int(w), str(per))) for i, w, per in zip(p["indikator"], p["wilayah_kode"], p["periode"])]
-    for c in ("rujukan_tahun", "_berkas_raw", "_sha256_raw"):
-        if c not in p:
+
+    p["penanda"] = [
+        tanda.get((i, int(w), str(per)))
+        for i, w, per in zip(
+            p["indikator"],
+            p["wilayah_kode"],
+            p["periode"]
+        )
+    ]
+
+    # 6. Lengkapi kolom tambahan
+    for c in KOLOM:
+        if c not in p.columns:
             p[c] = None
+
+    for c in ("rujukan_tahun", "_berkas_raw", "_sha256_raw"):
+        if c not in p.columns:
+            p[c] = None
+
+    # 7. Pastikan seluruh kunci panel unik
+    if p.duplicated(subset=kunci).any():
+        contoh = p.loc[
+            p.duplicated(subset=kunci, keep=False), kunci
+        ].head(10)
+
+        raise ValueError(
+            "[PANEL] GAGAL: Kunci panel tidak unik.\n"
+            + contoh.to_string(index=False)
+        )
+
+    # 8. Susun kolom dan urutkan data
     p = turunan(p)
-    ekstra = [c for c in getattr(K, "GOLD_TURUNAN", {})]
-    p = p[KOLOM + ekstra].sort_values(["indikator", "periode", "wilayah_kode"]).reset_index(drop=True)
+
+    ekstra = list(getattr(K, "GOLD_TURUNAN", {}))
+
+    p = p[KOLOM + ekstra].sort_values(
+        ["indikator", "periode", "wilayah_kode"]
+    ).reset_index(drop=True)
+
     p["wilayah_kode"] = p["wilayah_kode"].astype(int)
-    p["rujukan_tahun"] = pd.to_numeric(p["rujukan_tahun"].astype(object).where(p["rujukan_tahun"].notna(), None),
-                                       errors="coerce").astype("float64")
+
+    p["rujukan_tahun"] = pd.to_numeric(
+        p["rujukan_tahun"],
+        errors="coerce"
+    ).astype("float64")
+
+    # 9. Simpan panel
     GOLD.mkdir(parents=True, exist_ok=True)
-    p.to_parquet(GOLD / "panel.parquet", index=False)
-    lebar = (p[p["status_sel"] == "terisi"]
-             .pivot_table(index=["wilayah_kode", "nama_wilayah", "jenis_periode", "periode"], columns="indikator",
-                          values="nilai", aggfunc="first")
-             .reset_index())
+
+    p.to_parquet(
+        GOLD / "panel.parquet",
+        index=False
+    )
+
+    lebar = (
+        p[p["status_sel"] == "terisi"]
+        .pivot_table(
+            index=[
+                "wilayah_kode",
+                "nama_wilayah",
+                "jenis_periode",
+                "periode"
+            ],
+            columns="indikator",
+            values="nilai",
+            aggfunc="first"
+        )
+        .reset_index()
+    )
+
     lebar.columns.name = None
-    lebar.to_parquet(GOLD / "panel_lebar.parquet", index=False)
 
-    # PERBAIKAN 3: Hitung ulang jumlah sel kosong yang BENAR-BENAR masuk ke panel
-    kos_valid_len = len(p[p["status_sel"] != "terisi"])
+    lebar.to_parquet(
+        GOLD / "panel_lebar.parquet",
+        index=False
+    )
 
-    ringkas = (p.assign(t=p["status_sel"] == "terisi")
-               .groupby(["indikator", "satuan"])
-               .agg(periode=("periode", lambda s: f"{s.min()}–{s.max()}" if s.nunique() > 1 else s.min()),
-                    jumlah_periode=("periode", "nunique"), sel=("t", "size"), terisi=("t", "sum"),
-                    ditandai=("penanda", lambda s: int(s.notna().sum())))
-               .reset_index())
-    status = p.pivot_table(index="indikator", columns="status_sel", values="wilayah_kode", aggfunc="size",
-                           fill_value=0).reset_index()
-    tidak_terpilih = len(silver[silver["wilayah_kode"] != W.INDONESIA]) - len(isi)
-    
-    # Gunakan kos_valid_len untuk catatan
-    catat(seri_panel=int(p["indikator"].nunique()), baris_gold=len(p), sel_gold_terisi=len(isi),
-          sel_gold_kosong=kos_valid_len, silver_tidak_terpilih=int(tidak_terpilih),
-          sel_gold_ditandai=int(p["penanda"].notna().sum()), kolom_panel_lebar=int(lebar.shape[1]))
-          
-    tulis("panel-gold.md", "\n\n".join([
-        "# Panel Gold provinsi x periode x indikator",
-        "Dihasilkan `python pipeline.py` (`src/gold/panel.py`) dari Silver, grid, dan kategori anomali Sprint 1.",
-        "## Aturan satu nilai per sel",
-        "1. **Snapshot**: seri yang ada di dua snapshot memakai snapshot terbaru; angka snapshot lain dibandingkan di "
-        "`reports/snapshot-bps.csv` (bila ada).\n"
-        "2. **Rincian**: satu indikator = satu deret utama (`total`, atau rincian di `DERET`). Rincian lain tetap di "
-        "Silver.\n"
-        "3. **Berkas**: bila satu sel punya beberapa berkas, `URUTAN_BERKAS` memilih satu (`reports/deret-berkas.csv`).\n"
-        "4. **Periode**: disimpan apa adanya; tidak dirata-rata ke tahunan.\n"
-        "5. **Penanda**: outlier, patahan, dan galat input dari Sprint 1 ikut sebagai kolom `penanda`; nilainya tidak diubah.",
-        f"Baris Silver provinsi yang tidak masuk panel (rincian lain atau berkas lain): {tidak_terpilih:,}.",
-        "## Indikator", tabel_md(ringkas),
-        "## Status sel", tabel_md(status),
-        "`terisi` = ada angka; kategori lain berasal dari grid Sprint 1 (`reports/kelengkapan-panel.md`). Sel kosong "
-        "tidak diisi: tidak ada interpolasi di Gold.",
-        f"## Berkas\n\n- `data/gold/panel.parquet`: {len(p):,} baris (panjang, termasuk sel kosong).\n"
-        f"- `data/gold/panel_lebar.parquet`: {len(lebar):,} baris x {lebar.shape[1]} kolom (hanya sel terisi; satu "
-        "kolom per indikator, satuan per indikator di `docs/data-dictionary.md`).",
-    ]))
+    # 10. Buat ringkasan
+    ringkas = (
+        p.assign(t=p["status_sel"] == "terisi")
+        .groupby(["indikator", "satuan"])
+        .agg(
+            periode=(
+                "periode",
+                lambda s: (
+                    f"{s.min()}–{s.max()}"
+                    if s.nunique() > 1 else s.min()
+                )
+            ),
+            jumlah_periode=("periode", "nunique"),
+            sel=("t", "size"),
+            terisi=("t", "sum"),
+            ditandai=(
+                "penanda",
+                lambda s: int(s.notna().sum())
+            )
+        )
+        .reset_index()
+    )
+
+    status = (
+        p.pivot_table(
+            index="indikator",
+            columns="status_sel",
+            values="wilayah_kode",
+            aggfunc="size",
+            fill_value=0
+        )
+        .reset_index()
+    )
+
+    tidak_terpilih = (
+        len(silver[silver["wilayah_kode"] != W.INDONESIA])
+        - len(isi)
+    )
+
+    sel_kosong = int((p["status_sel"] != "terisi").sum())
+
+    catat(
+        seri_panel=int(p["indikator"].nunique()),
+        baris_gold=len(p),
+        sel_gold_terisi=len(isi),
+        sel_gold_kosong=sel_kosong,
+        silver_tidak_terpilih=int(tidak_terpilih),
+        sel_gold_ditandai=int(p["penanda"].notna().sum()),
+        kolom_panel_lebar=int(lebar.shape[1])
+    )
+
+    tulis(
+        "panel-gold.md",
+        "\n\n".join([
+            "# Panel Gold provinsi x periode x indikator",
+            "Dihasilkan melalui pipeline dari data Silver.",
+            "## Ringkasan indikator",
+            tabel_md(ringkas),
+            "## Status sel",
+            tabel_md(status),
+            f"Total baris panel: {len(p):,}.",
+            f"Sel terisi: {len(isi):,}.",
+            f"Sel kosong: {sel_kosong:,}.",
+            f"Silver tidak terpilih: {tidak_terpilih:,}.",
+            "## Berkas keluaran",
+            f"- panel.parquet: {len(p):,} baris.",
+            f"- panel_lebar.parquet: {len(lebar):,} baris."
+        ])
+    )
+
+    print(f"[PANEL] Baris panel: {len(p):,}")
+    print(f"[PANEL] Sel terisi: {len(isi):,}")
+    print(f"[PANEL] Sel kosong: {sel_kosong:,}")
+    print("[PANEL] Kunci unik: LULUS")
+    print("[PANEL] Panel berhasil disimpan.")
+
     return p
