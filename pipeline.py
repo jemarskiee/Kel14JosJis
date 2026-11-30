@@ -64,7 +64,7 @@ def main():
         ("gold", lambda h: gold.jalankan(h["silver"], h["ekstraksi"])),
         ("panel", lambda h: panel_gold.jalankan(h["silver"])),
         ("rekonsiliasi", lambda h: jalankan_rekonsiliasi_tahap6()),
-        ("validasi", lambda h: validasi.jalankan(h, h.get("gold"))),
+        ("validasi", lambda h: validasi.jalankan(h["silver"], h.get("gold"))),
     ]:
         mulai = time.time()
         hasil[nama] = langkah(hasil)
