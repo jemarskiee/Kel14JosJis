@@ -1,87 +1,62 @@
-# Capstone Data Wrangling — starter tim
+﻿# Kasus 14: Produktivitas Tenaga Kerja dan Industri
 
-Template repositori tim untuk **Capstone Data Wrangling: Indikator SDG Indonesia dari Banyak Sumber**
-(Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang dibuat
-dari template ini.
+Repositori tim **Kelompok 14** (*Capstone Data Wrangling: Indikator SDG Indonesia dari Banyak Sumber*, Program Studi Sains Data ITERA, pembimbing **Ardika Satria**) untuk **Kasus 14 — Produktivitas tenaga kerja dan industri** (C. Gender dan ketenagakerjaan; **SDG 2, 8, dan 9**).
 
-Setiap tim mengerjakan **satu kasus** dari 23 kasus. Nomor kasus, seri yang dipakai, dan tautan
-dataset tercatat di kartu *Kasus tim* pada Papan Tim Workbench. Data berasal dari BPS, BNPB,
-World Bank (WDI), WHO GHO, dan ILOSTAT, persis seperti diunduh dari sumbernya pada 17–20 Oktober
-2026 (lapis Bronze). Tugas tim adalah membangun pipeline yang dapat diulang dari data mentah sampai
-tabel Silver (rapi, ber-provenans) dan Gold (panel siap analisis), lalu memvalidasi dan
-mendokumentasikannya.
+## Pertanyaan yang Dijawab
+- Bagaimana dinamika produktivitas tenaga kerja dan kinerja industri di Indonesia antarprovinsi serta antarperiode berdasarkan data BPS?
+- Bagaimana konsistensi laju pertumbuhan dan nilai indikator antarprovinsi dibandingkan dengan angka nasional serta pembanding internasional (ILOSTAT dan World Bank WDI)?
+- Apa saja perbedaan satuan, definisi, struktur ukuran (termasuk pemisahan ukuran ganda pada nilai tambah manufaktur), serta patahan/anomali seri yang perlu ditangani dalam pipeline?
 
-## Mulai
+## Sumber Data
+- **Seri Utama BPS:**
+  - `var1161` (2011–2025)
+  - `var1344` (2015–2023)
+  - `var1214` (2010–2023)
+  - `var2755` (2018–2025)
+- **Pembanding Nasional:**
+  - **ILOSTAT:** `SDG_0821_NOC_RT` (2000–2027), `SDG_B821_NOC_RT` (2000–2027), `SDG_0922_NOC_RT` (2000–2023)
+  - **World Bank WDI:** `SL.GDP.PCAP.EM.KD` (1991–2025), `NV.IND.MANF.ZS` (1983–2025)
+
+## Alur Pipeline (Bronze → Silver → Gold → SQL → Rekonsiliasi)
+1. **Bronze (`data/raw/`):** Pengunduhan paket kasus melalui `python unduh_data.py --kasus 14` dengan verifikasi `sha256` terhadap `data/raw/MANIFEST.csv` (folder `data/raw/` tidak di-commit).
+2. **Silver (`data/silver/silver.parquet`):** Pembersihan, pemisahan ukuran ganda pada nilai tambah manufaktur, standardisasi satuan (laju, rupiah, proporsi), serta validasi skema melalui `python -m src.common.skema data/silver/silver.parquet`.
+3. **Gold (`data/gold/`):** Pembentukan tabel panel provinsi × periode × indikator (`panel.parquet`, `panel_lebar.parquet`), tabel nasional, dan pencatatan keputusan di `log-keputusan.csv`.
+4. **SQL & Rekonsiliasi:** Kueri/penyimpanan analitik berbasis SQL serta rekonsiliasi terhadap ILOSTAT dan WDI (`data/gold/rekonsiliasi_nasional.csv`, `data/gold/rekonsiliasi_nasional.parquet`, dan berkas pada `reports/`).
+
+## Temuan Utama
+- **Rekonsiliasi `var1161` dengan ILOSTAT & WDI:** Perbandingan laju seri utama BPS `var1161` (2011–2025) terhadap `ILO_SDG_0821_NOC_RT`, `ILO_SDG_B821_NOC_RT`, serta laju pertumbuhan tahunan turunan `WDI_SL_GDP_PCAP_EM_KD` (`usd_ppp_2021`) tercatat sebagai **`metode berbeda`** dengan selisih yang berubah tiap tahun (termasuk kontraksi negatif pada 2020 dan selisih kecil `+0,072` poin persentase terhadap WDI pada 2025).
+- **Selisih Persentase Industri & Ketenagakerjaan (`var1214` & `var2755`):** Pasangan `var1214_vs_WDI_NV_IND_MANF_ZS` (2010–2023) menunjukkan selisih `+0,001` hingga `+2,134` poin persentase (perlu verifikasi dasar harga konstan vs berlaku), sedangkan `var2755_vs_ILO_SDG_0922_NOC_RT` (2018–2023) menunjukkan selisih `-0,169` hingga `+0,527` poin persentase; keduanya masih tercatat **`belum terjelaskan`** dan memerlukan pengecekan lanjutan atas definisi serta cakupan.
+- **Rentang Periode & Ketersediaan Data:** Seri pembanding ILOSTAT dan WDI mencakup rentang tahun yang lebih luas (hingga awal 1980-an/1990-an dan proyeksi/data hingga 2026–2027) dibanding irisan tahun seri BPS, sehingga sebagian baris pada awal/akhir periode hanya memiliki nilai pada salah satu sumber.
+
+## Struktur Folder
+- `src/` — modul ekstraksi, pembersihan, transformasi, validasi skema, dan pipeline.
+- `data/silver/` — keluaran tahap Silver (`silver.parquet`).
+- `data/gold/` — tabel panel, tabel nasional, dan rekonsiliasi (`panel.parquet`, `panel_lebar.parquet`, `rekonsiliasi_nasional.csv`, `rekonsiliasi_nasional.parquet`, dll.).
+- `reports/` — laporan tim (`reports/tim.md`), laporan individu (`reports/individu/<nim>.md`), dan berkas profil/rekonsiliasi.
+- `docs/` — dokumentasi dan daftar seri (`docs/seri.csv`, kamus data).
+- `AI_LOG.md` — log penggunaan AI per anggota beserta NIM dan catatan perubahan keluaran.
+- `log-keputusan.csv` — log keputusan data wrangling dan rekonsiliasi.
+- `pipeline.py` — skrip utama reproduksi alur sampai Silver dan Gold.
+
+## Anggota Tim
+- SALSABILA NAZWA PUTRI
+- Yollanda Agustina
+- SUCI AULIA
+- Indah Khairunnisa
+- JEREMI MAROLOP PARTOGI SITUMORANG
+
+## Dokumentasi & Log
+- Laporan Tim: [reports/tim.md](reports/tim.md)
+- Laporan Individu: `reports/individu/<nim>.md`
+- Log AI: [AI_LOG.md](AI_LOG.md)
+- Log Keputusan: [log-keputusan.csv](log-keputusan.csv)
+
+## Cara menjalankan ulang
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone <url-repo-tim> && cd <nama-repo>
+python -m venv .venv && source .venv/bin/activate  # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python unduh_data.py --kasus <N>        # N = nomor di kartu Kasus tim
-```
-
-`unduh_data.py` mengisi `data/raw/` dan memeriksa sha256 setiap berkas terhadap
-`data/raw/MANIFEST.csv`. Baca `data/KASUS.md`: seri utama, pembanding, dan hal yang perlu
-diperhatikan untuk kasus Anda. `data/raw/` tidak di-commit; anggota lain cukup mengunduh ulang.
-
-## Struktur
-
-```text
-unduh_data.py          milik starter — unduh paket kasus dari Release dan periksa sha256
-pipeline.py            satu perintah reproduksi: ekstraksi -> silver -> gold -> validasi
-src/common/            milik starter — jangan diubah: manifest (lineage sha256), skema (pemeriksa Silver),
-                       hasil (results/<nim>/metrics.json untuk bukti artefak di Workbench)
-src/ekstraksi/         tahap 1: pembaca tiap format
-src/silver/            tahap 2–4: profil, pembersihan, penyeragaman
-src/gold/              tahap 4–6: reshape panel, integrasi pembanding, penyimpanan SQL
-src/skala/             tahap 7: arsip WDI 142 rilis (buat sendiri)
-src/validasi/          tahap 8: skema pandera/Great Expectations
-data/silver/, data/gold/   keluaran (boleh di-commit bila < 20 MB)
-log-keputusan.csv      setiap keputusan wrangling: apa, alternatif yang ditolak, alasan, dampak baris
-docs/data-dictionary.md    kamus data Silver dan Gold
-results/<nim>/metrics.json   angka hasil komponen Anda: python -m src.common.hasil <nim> nama=angka ...
-reports/tim.md, reports/individu/<nim>.md, AI_LOG.md
-```
-
-## Tahapan
-
-| Tahap | Pertemuan | Keluaran minimal |
-|---|---|---|
-| 1. Ekstraksi | X | Pembaca CSV, JSON, XLSX, SDMX; opsional tarik ulang lewat API dan bandingkan dengan snapshot |
-| 2. Profil dan anomali | II–III | Statistik deskriptif, boxplot, z-score/IQR per seri |
-| 3. Pembersihan | IV–VI | Strategi missing, penanganan outlier dan patahan seri, deduplikasi, format periode dan wilayah |
-| 4. Transformasi | VII, IX | Normalisasi/standarisasi, encoding rincian, reshape ke panel |
-| 5. Penyimpanan | XI | Silver dan Gold di SQL; mentah sebagai dokumen; alasan pilihannya |
-| 6. Integrasi | XII | Seri utama + pembanding nasional; selisih dijelaskan, bukan dihapus |
-| 7. Skala | XIII | `python unduh_data.py --arsip-wdi`; revisi seri pembanding antar-142 rilis; pandas vs DuckDB/Dask |
-| 8. Dokumentasi dan validasi | XIV–XV | Lineage ke berkas mentah, data dictionary, skema validasi otomatis |
-
-## Yang dibakukan untuk semua tim
-
-- **Skema minimal Silver** (`src/common/skema.py`): `sumber, seri_kode, wilayah_kode, nama_wilayah,
-  periode, jenis_periode, rincian, nilai, satuan, _berkas_raw, _sha256_raw`. Kunci unik:
-  sumber + seri + wilayah + periode + rincian + berkas. Periksa dengan
-  `python -m src.common.skema data/silver/silver.parquet`.
-- **Wilayah**: `wilayah_kode` 9999 = Indonesia; provinsi = kode dua digit BPS x 100 (1100 = Aceh),
-  susunan 38 provinsi tahun 2025. Aturan pemetaan provinsi pemekaran ditulis di `log-keputusan.csv`.
-- **Periode**: `2020` (tahun), `2020-S1` (semester), `2020-Q3` (triwulan), `2020-07` (bulan).
-- **Lineage**: `_sha256_raw` diambil dari `src.common.manifest.sha256_raw`, tidak ditulis tangan.
-- **Satu perintah**: `python pipeline.py` dari `data/raw/` yang baru diunduh harus menghasilkan
-  ulang Silver dan Gold yang di-commit.
-
-## Pembagian peran yang disarankan
-
-Satu anggota memiliki satu komponen dan bertanggung jawab atas keputusannya di log; laporan tim
-mengintegrasikan semuanya. Sesuaikan dengan parameter capstone di Workbench.
-
-| Komponen | Isi |
-|---|---|
-| Ekstraksi dan lineage | tahap 1, `_berkas_raw`/`_sha256_raw`, tarik ulang API |
-| Pembersihan | tahap 2–3: missing, outlier, patahan seri, duplikat |
-| Transformasi dan panel | tahap 4: format, encoding, reshape, normalisasi |
-| Integrasi dan penyimpanan | tahap 5–7: SQL, pembanding nasional, arsip WDI |
-| Validasi dan dokumentasi | tahap 8: skema validasi, data dictionary, README |
-
-## Lisensi
-
-Kode starter: MIT. Data: lihat `data/LISENSI.md` setelah mengunduh; basis data turunan yang
-diterbitkan memakai ODbL 1.0 dengan atribusi BPS, BNPB, World Bank, WHO, dan ILO.
+python unduh_data.py --kasus 14
+python pipeline.py
+python -m src.common.skema data/silver/silver.parquet
