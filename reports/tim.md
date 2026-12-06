@@ -38,7 +38,7 @@ Dari eksekusi `pipeline.py`, pemuatan ke SQL berjalan sukses dan jumlah barisnya
 
 ## 4. Integrasi dan rekonsiliasi
 - **Selisih & Penjelasan:** Seri BPS dibandingkan dengan seri pembanding (seperti ILOSTAT `SDG_0821` dan WDI `SL.GDP.PCAP.EM.KD`). WDI berupa *tingkat* (dolar PPP) harus dihitung lajunya terlebih dahulu untuk dibandingkan dengan `var1161` (yang sudah berupa laju persen). Perbedaan granularitas (BPS per provinsi, WDI/ILO per nasional) serta *vintage* data menjadi penjelas utama selisih nilai.
-- **Hasil rekonsiliasi:** `data/gold/rekonsiliasi_nasional.csv` memuat 158 baris untuk 5 pasangan. Sebanyak 65 baris punya selisih (median bertanda 0,2426; median mutlak 0,6817), dikategorikan 'metode berbeda' (45) dan 'belum terjelaskan' (20). Baris tanpa selisih adalah tahun yang tidak beririsan dengan seri BPS.
+- **Hasil rekonsiliasi:** `data/gold/rekonsiliasi_nasional.csv` memuat 158 baris untuk 5 pasangan. Sebanyak 65 baris punya selisih (median bertanda 0,2426; median mutlak 0,6817), dikategorikan 'metode berbeda' (45) dan 'belum terjelaskan' (20). Dari 93 baris tanpa selisih, 91 tidak punya nilai seri BPS (tahun tidak beririsan dengan seri BPS) dan 3 tidak punya nilai pembanding (dapat tumpang tindih dengan yang pertama).
 - **Analisis Revisi:** WDI dan ILO hanya tersedia pada satu snapshot (20 Oktober 2026), sehingga revisi antar-snapshot tidak dapat dinilai untuk keduanya. Analisis arsip WDI (tahap 7) dan perbandingan pandas vs DuckDB/Dask belum dikerjakan (tidak ada `src/skala` di repositori); ini dicatat sebagai keterbatasan. Angka ILO tahun 2027 dikategorikan sebagai *proyeksi* dan dikeluarkan dari rekonsiliasi Tahap 6 (Log: K-027).
 
 ## 5. Validasi dan reproduksibilitas
@@ -73,8 +73,8 @@ Fungsi tersebut mencetak log eksekusi ke terminal secara *real-time* (terverifik
 | :--- | :--- | :--- | :--- | :--- |
 | **Salsabila Nazwa Putri** | 124450002 | Ekstraksi dan lineage | Penjaga Data & Evaluasi | Data dan lineage |
 | **Yollanda Agustina** | 124450024 | Integrasi, penyimpanan, dan skala | Reproduksi & Demo | Integrasi dan rekonsiliasi |
-| **Suci Aulia** | 124450034 | Profil dan pembersihan | Analis Utama | Masalah data dan penanganannya, Validasi |
-| **Indah Khairunnisa** | 124450077 | Transformasi dan panel | Integrator | - |
+| **Suci Aulia** | 124450034 | Profil dan pembersihan | Analis Utama | Masalah data dan penanganannya |
+| **Indah Khairunnisa** | 124450077 | Transformasi dan panel | Integrator | Satuan dan katalog seri (K-001 s/d K-009, K-019 s/d K-023) |
 | **Jeremi Marolop Partogi Situmorang** | 124450111 | Validasi dan dokumentasi | Koordinator | Penyusun laporan; Ringkasan, Validasi dan reproduksibilitas, Pembagian kerja |
 
 Laporan ini disusun koordinator dari hasil kerja anggota (log keputusan, laporan individu, keluaran pipeline, dan metrik), sesuai arahan pembimbing.
