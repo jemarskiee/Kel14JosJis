@@ -73,8 +73,8 @@ Fungsi tersebut mencetak log eksekusi ke terminal secara *real-time* (terverifik
 | :--- | :--- | :--- | :--- | :--- |
 | **Salsabila Nazwa Putri** | 124450002 | Ekstraksi dan lineage | Penjaga Data & Evaluasi | Data dan lineage |
 | **Yollanda Agustina** | 124450024 | Integrasi, penyimpanan, dan skala | Reproduksi & Demo | Integrasi dan rekonsiliasi |
-| **Suci Aulia** | 124450034 | Profil dan pembersihan | Analis Utama | Masalah data dan penanganannya, Validasi |
-| **Indah Khairunnisa** | 124450077 | Transformasi dan panel | Integrator | - |
+| **Suci Aulia** | 124450034 | Profil dan pembersihan | Analis Utama | Masalah data dan penanganannya |
+| **Indah Khairunnisa** | 124450077 | Transformasi dan panel | Integrator | Satuan dan katalog seri (K-001 s/d K-009, K-019 s/d K-023) |
 | **Jeremi Marolop Partogi Situmorang** | 124450111 | Validasi dan dokumentasi | Koordinator | Penyusun laporan; Ringkasan, Validasi dan reproduksibilitas, Pembagian kerja |
 
 Laporan ini disusun koordinator dari hasil kerja anggota (log keputusan, laporan individu, keluaran pipeline, dan metrik), sesuai arahan pembimbing.
