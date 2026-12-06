@@ -1,7 +1,7 @@
 {
   "metrik": {
     "aturan_validasi": 32,
-    "aturan_lolos": 30,
+    "aturan_lolos": 32,
     "kolom_terdokumentasi": 11
   },
   "seed": 0,
